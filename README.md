@@ -1,39 +1,25 @@
-# Haro: a Home Assistant voice satellite inside a Gundam Haro kit
+# Haro voice satellite
 
-<img src="media/09-haro-finished-eyes-lit.jpg" width="320" align="right" alt="The finished Haro on its printed base, eyes lit">
+<img src="media/09-haro-finished-eyes-lit.jpg" width="320" align="right" alt="Haro on the printed base with his eyes lit">
 
-A Bandai **Figure-rise Mechanics Haro (Lighting Model)** kit turned into a desk voice assistant for [Home Assistant](https://www.home-assistant.io/). Say **"hello Haro"**, its eyes light up while it listens, and it answers in a chirpy robot voice.
+My Figure-rise Mechanics Haro (the Lighting Model kit from Bandai) turned into a voice assistant for Home Assistant. Say “hello Haro” and his eyes pulse while he listens, then he answers in a squeaky robot voice & does whatever you asked (turning lights on and off, mostly).
 
-- Wake word runs **on the device** (microWakeWord, custom-trained "hello HAH-ro")
-- Speech-to-text, the conversation agent, and the custom **Haro voice** run on your Home Assistant server
-- The eye LEDs show the assistant's state: idle, listening, thinking, speaking, muted, error
-- All the electronics live in a 3D-printed base. Haro just sits in a dish on top, the same way it sits on the kit's own stand
+The wake word runs on the board itself, so nothing is sent anywhere until he hears his name. Speech recognition and his voice run on the Home Assistant server. All of the electronics are in a 3D printed base and Haro just sits in a dish on top, same as on the stock stand.
 
-**Demo:** [media/haro-demo.mp4](media/haro-demo.mp4). "Hello Haro, turn off the Gundam lights."
+There’s a short demo in [media/haro-demo.mp4](media/haro-demo.mp4).
 
-## What's in here
+If you want to build one start with the [build guide](docs/BUILD.md). The [build log](docs/BUILD-LOG.md) has everything that went wrong along the way, which is probably more useful.
 
-| Folder | What |
-|---|---|
-| [`docs/BUILD.md`](docs/BUILD.md) | **Step-by-step build guide.** Start here. |
-| [`docs/BUILD-LOG.md`](docs/BUILD-LOG.md) | What actually happened, including the mistakes |
-| [`docs/bom.md`](docs/bom.md) | Parts list (about $100) |
-| [`firmware/`](firmware/) | ESPHome config for the Seeed XIAO ESP32-S3, plus [wiring](firmware/WIRING.md) |
-| [`enclosure/`](enclosure/) | Parametric OpenSCAD base and ready-to-print STLs |
-| [`haro-tts/`](haro-tts/) | Home Assistant add-on: the Haro voice (Piper "amy" + a robot filter) over Wyoming |
-| [`wakeword/`](wakeword/) | The trained "hello Haro" model and how it was trained |
-| [`docs/2026-11-09-haro-voice-satellite-design.md`](docs/2026-11-09-haro-voice-satellite-design.md) | Original design doc |
+What’s in here:
 
-## Hardware in one line
+- `firmware/` is the ESPHome config for the XIAO ESP32-S3, plus the [wiring](firmware/WIRING.md)
+- `enclosure/` is the OpenSCAD base and the STLs I printed
+- `haro-tts/` is the Home Assistant add-on for his voice (Piper amy with robot filters on top)
+- `wakeword/` is the trained “hello Haro” model and how I trained it
+- `docs/bom.md` is the parts list (about $100)
 
-XIAO ESP32-S3 + INMP441 I2S mic + MAX98357A I2S amp + a 31 × 28 mm enclosed speaker + two pre-wired red 0603 LEDs behind Haro's eye lenses, powered by USB-C.
+The hardware is a Seeed XIAO ESP32-S3, an INMP441 mic, a MAX98357A amp, a small 31 x 28mm box speaker and two pre-wired red LEDs behind the eye lenses, all powered over USB-C.
 
-## Status
+He’s been working on my desk since late December 2026. I took the physical mute button out (it’s a switch in Home Assistant instead) and I still need to tune the wake word now that he’s in the final base. Using Claude as his brain with a proper Haro personality is the next big thing.
 
-Working on a desk since December 2026. The physical button was dropped from the build (mute is a Home Assistant switch instead), and the wake-word sensitivity hasn't been re-tuned inside the final base yet. Using Claude as the conversation agent is planned but not done.
-
-## Notes
-
-This is a fan project. Haro and Gundam belong to Sotsu/Sunrise and Bandai. You need your own kit; nothing from the kit is reproduced here.
-
-Code is under the MIT license (see `LICENSE`). The Piper "amy" voice is downloaded separately and keeps its own license.
+This is a fan project. Haro & Gundam belong to Sotsu, Sunrise and Bandai, and you’ll need your own kit. The code is MIT licensed. The Piper voice gets downloaded separately and has its own license.

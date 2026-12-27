@@ -1,69 +1,41 @@
 # Build log
 
-What actually happened, in order, including the dead ends. The [build guide](BUILD.md) is the cleaned-up version.
+* * *
 
-## 2026-11-09 to 11-10: design
+**November 9 to 21.** I wanted Haro to feel like Haro and not like a smart speaker with a Gundam sticker on it. The kit is only about 8cm tall, so nothing fits inside him. Everything would go in a printed base, and the eyes would be the status light.
 
-The goal: a Haro kit that feels like Haro, not a smart speaker. The decisions:
-- **Separate boards** (ESP32-S3 + I2S mic + I2S amp) rather than gutting a Home Assistant Voice Preview Edition.
-- **All electronics in a printed base.** At about 80 mm tall, Haro has no room inside, so Haro sits on top.
-- **The eyes** become the status light.
-- **The voice** is a custom Haro voice, not a stock assistant voice.
-- **The brain** is Home Assistant's built-in agent for v1, with Claude later.
+There’s no Haro voice model out there and not enough clean audio from the show to make one, so his voice is Piper’s “amy” pitched way up & run through a bit crusher, a flanger and some warble. I tried a few versions and picked the one we called slow1. It also throws in a “Haro! Haro!” now and then. It runs as a Home Assistant add-on. The add-on build couldn’t download the voice on its own, so the voice files get copied in with it.
 
-## 2026-11-13 to 11-21: the voice
+I was going to use color LEDs for the eyes but the kit’s lenses are red anyway, so it’s two plain red LEDs and the states are told apart by brightness and blinking. Parts were ordered on the 23rd (about $100) and showed up December 5th.
 
-There's no usable Haro voice model and not enough clean show audio to train one. So the voice is Piper's `en_US-amy-medium`, run through an ffmpeg chain nicknamed "slow1": pitched up 1.6×, a light bit-crush, a comb flange and some warble. It also adds an occasional "Haro! Haro!" before a reply.
+**November 23.** Training the wake word. It learns from computer-generated speech, and the computer kept saying ‘harrow’ until I spelled it “hello hahro”. The first try failed because the fake voices talked faster than I do. The second try (with slower samples added) caught 19 out of 20 of my recordings with no false alarms in half an hour of desk noise.
 
-It's packaged as a Home Assistant add-on that speaks Wyoming. One snag: the add-on build sandbox couldn't download the voice, so the voice files get bundled into the build folder instead. About 0.7 s to synthesize a 7-second line.
+**December 24.** I measured the stock stand: 38.45mm across the bottom, 29.56mm across the top, 12mm tall, with a 3.13mm dish and no peg. Haro just sits in it, so the base copies the dish. Inside Haro, the Bandai light is a small battery box with a switch on a thin harness, and it comes right out.
 
-## 2026-11-21: firmware, enclosure draft, parts
+The first flash on the bare board found no Wi-Fi at all, because I hadn’t clipped the antenna on. Then it kept trying to join a network called FILL_IN, because I’d uploaded an old build. After a proper rebuild it joined right away and Home Assistant found it.
 
-- **Firmware:** an ESPHome config based on the Voice PE's, cut down to stock components.
-- **Base:** a first parametric OpenSCAD draft, built from listing dimensions.
-- **Eyes:** two plain red LEDs on one PWM pin, since the kit's eye lenses are red anyway. Planned addressable RGB LEDs were dropped. Every state is told apart by brightness and pattern instead of color.
-- **Parts:** about $100 of parts, ordered 11-23 and arrived 12-05.
+**December 25 & 26.** Soldering. I didn’t have a breadboard and headers wouldn’t have fit in the base anyway, so everything got wired directly. The speaker worked right away (just quiet, the volume started at 50%) but the mic read exactly zero. Not quiet, nothing. It took a few rounds with the multimeter:
 
-## 2026-11-23: the wake word
+The 3V3 pin read 0V even though the board was clearly running. Cold joint, the solder was on the wire but not stuck to the pad. Reheating that fixed the power but the mic was still silent.
 
-The trained phrase is "hello HAH-ro", with the soft "ah" from the show, trained with microWakeWord on synthetic speech. The text-to-speech has to be spelled `hello hahro` to sound right: "haro" comes out as "harrow".
+The WS line read 1.6V (a clock looks like half the voltage on a meter) but SCK read 0. So the chip was sending the clock and something was eating it.
 
-- **Round 1** failed (11/20 at the default threshold), because the synthetic speech was faster than real speech.
-- **Round 2** added slower samples and a second training phase. It passed: 19/20 of the owner's recordings, and 0 false triggers in 33 minutes of desk background noise.
+D8 measured 11 ohms to ground. A short. Once that was cleared up the mic came alive.
 
-## 2026-12-24: measuring and first flash
+The wake word got me 5 for 5 at the desk. But he only ever answered once per boot, because the wake word turns itself off when it hears you and nothing turned it back on after a conversation. That’s fixed in the firmware now. His replies were coming out in the normal assistant voice until I made him his own Haro assistant in Home Assistant.
 
-- **The kit stand:** a small cone, 38.45 mm foot, 29.56 mm top, 12.01 mm tall, with a 3.13 mm dish and **no peg**. Haro just rests in it, so the base copies that dish.
-- **Inside Haro:** the Bandai LED unit is a battery box with a slide switch and a 4-wire harness. It comes out cleanly, which leaves room for wires.
-- **First flash:** over USB, on a bare XIAO. It found no Wi-Fi networks at all: **the antenna wasn't clipped on.** A second issue: `esphome upload` re-sent an old build with placeholder Wi-Fi settings. After `compile` + upload, it joined Wi-Fi and Home Assistant found it.
+The LEDs have enameled wires (a varnish coating instead of plastic), so I burned the coating off in a blob of solder. Each one gets its own resistor and both go to one pin. All of the eye states worked.
 
-## 2026-12-25 to 12-26: soldering and the mic that heard nothing
+**December 26, printing.** The dish Haro sits in was perfect on the first print. The button plunger I designed wasn’t needed because the button I had was long enough to reach through the wall on its own. The bottom plate sat in place but didn’t really clip.
 
-- **No headers:** there was no breadboard, and headers wouldn't fit the base anyway. So everything got direct wires.
-- **First power-up:** the speaker worked on the first try, just quiet (the volume defaulted to 50%).
-- **The mic read exactly zero**, `-inf` dB, on both channels. That's the signature of no data at all, not a quiet room. Tracking it down took three rounds with a multimeter:
-  1. The XIAO's 3V3 pin read 0 V, even though the board was clearly running. **A cold joint:** the solder sat on the wire, not bonded to the pad. Reheating fixed power, but the mic still read zero.
-  2. WS read 1.6 V (a clock looks like half the supply on a DC meter), but **SCK read 0**. So the chip was clocking, and something was killing that one line.
-  3. D8 measured **11 Ω to ground.** It was a short, fixed by finding and clearing it.
+Then the speaker wouldn’t lie flat. It has little screw ears that I didn’t measure, so I clipped them off. It still wouldn’t close because ten centimeters of wire per connection takes up a lot more room than the parts do. Instead of reprinting the shell I made a 15mm deep tray for the bottom. The first version had the clip ring hanging over nothing, which needed a thicker wall. I also printed it flat without feet, so it needs stick-on bumpers.
 
-  Then the mic came alive at about −35 dBFS room level.
-- **Wake word:** worked 5/5 at the desk. But a firmware bug meant Haro only ever answered **once** per boot: the wake word stops itself when it detects, and nothing restarted it after the conversation. Fixed by restarting it in `on_end`.
-- **Voice:** replies came out in the default voice. A dedicated "Haro" assistant pipeline (Haro TTS, voice Haro) fixed it.
-- **Eyes:** the pre-wired 0603 LEDs, each with its own resistor, both on D0. Their copper and silver wires are enameled, so they were tinned in a solder blob to burn the coating off. All the states worked.
+The mute button didn’t make it. Getting it to sit where it could be pressed inside the deeper base was more trouble than it was worth.
 
-## 2026-12-26: printing, and the base that wouldn't close
+After it was all together Haro stopped responding. A speaker wire had broken and I’d resoldered it, so I figured that was it. Nope, I’d bumped the button putting everything together and muted him. (Muted Haro has dim eyes. Now I know.)
 
-- **First print.** The **Haro seat was perfect.** The button plunger wasn't needed, because the button's long actuator reached through the wall by itself. The bottom plate sat in place but didn't latch, so the clips were made deeper for next time.
-- **The speaker didn't fit:** it has **screw ears** beyond its 31 × 28 mm box, which the measurement missed. They were cut off.
-- **It still wouldn't close:** the model had planned for parts, not for ten centimeters of wire per connection. The fix was a **15 mm deep tray** in place of the flat plate. The shell didn't need reprinting.
-  - It's printed flat with no feet, so it needs stick-on bumpers.
-  - Its first version had the clip ring overhanging thin air. Thickening the band wall fixed that.
-- **The button was dropped.** Positioning it at the wall hole inside the deeper base was more trouble than it was worth, and mute lives in Home Assistant anyway.
-- **"It stopped responding":** the speaker wire had broken and been resoldered. But the real cause was that the button had been bumped during assembly and **muted** Haro. The eyes go dim when muted, which is worth remembering.
+He works now. “Hello Haro, turn off the Gundam lights” does exactly that.
 
-**Haro works.** "Hello Haro, turn off the Gundam lights" does exactly that.
+Still to do: tune the wake word now that he’s in the base (a few times he only just heard me), and eventually swap in Claude as his brain with a real Haro personality.
 
-## Still to do
-
-- Re-tune the wake-word threshold inside the final base. Several detections were only just over 0.3.
-- Claude as the conversation agent, with a Haro persona.
+* * *

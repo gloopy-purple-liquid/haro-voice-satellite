@@ -1,41 +1,40 @@
 # Building Haro
 
-This is the order that worked. Budget a weekend: about an hour of soldering, a couple of hours of printing, and some time in Home Assistant.
+This is the order that ended up working for me. It took about a weekend: an hour or so of soldering, a few hours of printing and some fiddling in Home Assistant. Parts are in [bom.md](bom.md) and the full pin table is in [WIRING.md](../firmware/WIRING.md).
 
-Parts are in [bom.md](bom.md). Wiring details are in [firmware/WIRING.md](../firmware/WIRING.md).
+You’ll want a soldering iron, thin rosin core solder, flush cutters, wire strippers, a multimeter with a continuity beep (I needed it a lot), a 3D printer, a hot glue gun and a 3mm drill bit (a pin vise is best for the shell).
 
-**Tools:** a soldering iron (around 340 °C for leaded solder), thin rosin-core solder, flush cutters, wire strippers, a multimeter with a continuity beep, a 3D printer, a hot glue gun, a 3 mm drill bit and a pin vise, and calipers if you want to re-measure anything.
+## 1. Home Assistant
 
----
+Install the ESPHome integration first. You don’t need the ESPHome add-on if you build the firmware on your own computer.
 
-## 1. Home Assistant side
+Haro’s voice is a local add-on. Copy the `haro-tts/` folder to `/addons/haro_tts/` on your Home Assistant box (the Samba share add-on is the easy way), and put `en_US-amy-medium.onnx` & `.onnx.json` from the Piper voices repo into its `voices/` folder. Then install Haro TTS from Local add-ons, start it and add it with the Wyoming Protocol integration on port 10210. The details are in [haro-tts/DOCS.md](../haro-tts/DOCS.md).
 
-1. **ESPHome:** install the ESPHome integration. You don't need the add-on if you build the firmware on your computer.
-2. **Haro voice add-on:** follow [haro-tts/DOCS.md](../haro-tts/DOCS.md). Copy `haro-tts/` to `/addons/haro_tts/` (the Samba share add-on is the easiest way), and download `en_US-amy-medium.onnx` plus `.onnx.json` into its `voices/` folder first. Then install **Haro TTS** from *Local add-ons* and add it with the **Wyoming Protocol** integration on port 10210. That gives you `tts.haro_tts`.
-3. **Speech-to-text:** any working STT. faster-whisper through Wyoming was used here.
-4. **Assistant pipeline:** create a new assistant called **Haro**. Use the conversation agent (Home Assistant's built-in one is fine), your STT, and **TTS = Haro TTS, voice Haro**. Make a new one rather than changing your existing assistant, so your other voice devices keep their voice.
+You also need speech to text. I use faster-whisper over Wyoming.
 
-## 2. Flash the firmware (before soldering anything)
+Last, make a new assistant called Haro. Use whatever conversation agent you like (the built-in one is fine), your speech to text and Haro TTS with the voice set to Haro. Make a new one instead of changing your existing assistant so your other speakers keep their normal voice.
 
-The bare XIAO can be flashed and put on Wi-Fi first. That proves the board and your setup work before any wiring.
+## 2. Flash the board before soldering anything
 
-1. **Snap the Wi-Fi antenna onto the XIAO.** It's the small flat antenna on a cable that comes in the box. Without it, the board finds *zero* networks.
-2. `cp firmware/secrets.example.yaml firmware/secrets.yaml` and fill in your Wi-Fi details. Generate an API key with `openssl rand -base64 32`. Use 2.4 GHz Wi-Fi: the ESP32 can't use 5 GHz.
-3. Plug the XIAO into your computer and run `esphome run firmware/haro.yaml`.
-   - Gotcha: `esphome upload` re-sends the **last build**. If you change `secrets.yaml`, run `esphome compile` (or `run`) first, or the board keeps the old Wi-Fi settings.
-4. Home Assistant discovers **Haro**. Add it, pasting the API key from `secrets.yaml` when asked. On the device page, set **Assistant** to the Haro pipeline.
+You can flash the bare XIAO and get it on Wi-Fi before any wiring, which is a good way to make sure the board and your setup work.
 
-After this, every update goes over Wi-Fi.
+Clip the little antenna onto the XIAO first. Without it, the board finds no networks at all (this took me a minute to figure out).
 
-## 3. Solder: direct wires, no headers
+Copy `firmware/secrets.example.yaml` to `firmware/secrets.yaml` and fill in your Wi-Fi. It needs to be 2.4GHz, because the ESP32 can’t do 5GHz. Make an API key with `openssl rand -base64 32`. Then plug the XIAO in and run:
 
-Don't solder header pins on. They add about 8 mm under the boards, and the base has no room for that. Solder wires straight from board to board, about 10 cm long, so the boards can be arranged in the base later. Solid-core wire is easiest.
+```
+esphome run firmware/haro.yaml
+```
 
-**The joint:** touch the iron to the pad *and* the wire together for a second, feed solder into the joint (not onto the iron), and lift off after 2–3 seconds. A good joint is a shiny little cone. A ball sitting on top is a cold joint: it looks connected but isn't.
+If you change `secrets.yaml` later, run `esphome compile` before `esphome upload`. Upload on its own just re-sends the last build, so the board keeps the old settings.
 
-**Tin first:** strip about 3 mm and coat the bare end with solder before pushing it through the hole. It makes every joint faster.
+Home Assistant should find Haro on its own. Add it (it’ll ask for the API key from your secrets file), then on the device page set Assistant to the Haro pipeline. After this every update goes over Wi-Fi.
 
-**Practice on a spare mic.** They come in packs of three.
+## 3. Soldering
+
+I skipped header pins and wired the boards straight to each other. Headers add about 8mm under each board and there isn’t room in the base for that. Cut the wires about 10cm long so you can arrange the boards later (solid core wire is easiest). If you have spare mics, practice on one first. They come in 3 packs and some arrive dead anyway.
+
+For each joint: strip about 3mm and tin the end (coat it in solder), push it through the hole, then hold the iron on the pad and the wire together for a second and feed solder into the joint. You want a shiny little cone. A ball sitting on top is a cold joint, which looks connected but isn’t. I had one of those on the 3V3 pin and it cost me an evening.
 
 | From | To |
 |---|---|
@@ -44,73 +43,74 @@ Don't solder header pins on. They add about 8 mm under the boards, and the base 
 | Mic SCK | XIAO D8 |
 | Mic WS | XIAO D9 |
 | Mic SD | XIAO D10 |
-| Mic L/R | Mic GND (a short jumper on the mic board) |
-| Amp Vin | XIAO VUSB (5 V) |
-| Amp GND | XIAO GND (twist it with the mic GND wire, so both go into one hole) |
-| Amp BCLK / LRC / DIN / SD | XIAO D1 / D2 / D3 / D5 |
-| Amp GAIN | leave empty (9 dB) |
-| Speaker red / black | Amp + / − (tin the stranded ends first) |
-| Eye LED + (copper wire) | resistor (100–220 Ω) → XIAO D0. Each LED gets its own resistor; both resistor legs can share the D0 hole. |
-| Eye LED − (silver wire) | ground. Splice both into one wire to the amp's GND hole. |
+| Mic L/R | Mic GND (short jumper on the mic board) |
+| Amp Vin | XIAO VUSB (5V) |
+| Amp GND | XIAO GND (twisted together with the mic GND wire, both in one hole) |
+| Amp BCLK, LRC, DIN, SD | XIAO D1, D2, D3, D5 |
+| Amp GAIN | nothing (9dB) |
+| Speaker red & black | Amp + and − |
+| Eye LED + (copper wire) | a resistor (100 to 220 ohm) to XIAO D0, one resistor per LED. Both resistor legs fit in the D0 hole. |
+| Eye LED − (silver wire) | ground. I spliced both into one wire that goes to the amp’s GND hole. |
 
-The pre-wired LEDs have **enameled** wire: strippers won't work. Hold the end in a blob of solder on the iron for a few seconds until it burns through and turns silver. Check polarity first in the multimeter's diode mode: the LED glows faintly when the red probe is on +.
+On the XIAO’s right side, starting from the USB end, the pins go VUSB, GND, 3V3, D10, D9, D8, D7. The first three are right next to each other, so check them for solder bridges before you plug anything in.
 
-On the XIAO's right-hand row, counting from the USB end: **VUSB, GND, 3V3, D10, D9, D8, D7**. VUSB, GND and 3V3 sit side by side, so check for solder bridges there before powering up.
+The LED wires are enameled (coated in varnish) so strippers won’t work on them. Hold the end in a blob of solder on the iron for a few seconds and the coating burns off. Check which wire is + first, using the diode setting on the multimeter. The LED glows a little when the red probe is on +.
 
-**Before power:** in beep mode, check each wire end to end, then check that **nothing beeps against GND** that shouldn't. In this build, D8 was shorted to ground (11 Ω), and the mic got no clock.
+Before you plug it in, use the meter’s beep mode to check that each wire connects end to end, and that nothing is connected to ground that shouldn’t be. My mic clock wire (D8) had a tiny short to ground (11 ohms) and the mic heard nothing until I found it.
 
-## 4. Bring-up tests (over Wi-Fi)
+## 4. Testing over Wi-Fi
 
-Plug the XIAO into a USB charger and test in this order:
+Plug the XIAO into a USB charger and test one thing at a time.
 
-1. **Speaker:** in Home Assistant, call `tts.speak` with `tts.haro_tts` on `media_player.haro`. If it's quiet, set the media player volume to 100% (it starts at 50%).
-2. **Mic:** the firmware has two diagnostic sensors, **Mic level** and **Mic peak**. A quiet room reads around −35 to −45 dBFS. **`-inf` means exactly zero samples**, so it's a wiring problem, not a quiet room. Check, in this order:
-   - 3.3 V at the mic's VDD
-   - About 1.6 V on SCK and WS while it runs. A clock reads as half the supply on a DC meter.
-   - A short to ground on any of them
-3. **Wake word:** say "hello Haro… what time is it?" The logs (`esphome logs firmware/haro.yaml`) show `Detected 'Hello Haro'` and what the speech-to-text heard.
-4. **Eyes:** set different effects on `light.haro_eyes`, or just talk to it. Idle is steady, listening is a slow pulse, thinking is a quick shimmer, speaking is a flicker, error is blinking, muted is dim.
+Speaker first. In Home Assistant call `tts.speak` with `tts.haro_tts` on `media_player.haro`. Mine was really quiet until I noticed the volume starts at 50%.
 
-## 5. Haro itself
+The firmware has two sensors for the mic, Mic level and Mic peak. A normal room reads somewhere around −35 to −45. If it says `-inf`, the mic is sending nothing at all, which means a wiring problem. With the meter on DC volts: the mic’s VDD should read about 3.3V. SCK and WS should read about 1.6V while it’s running (a clock shows up as half the voltage on a meter). If one of them reads 0, look for a cold joint or a short.
 
-<img src="../media/04-haro-opened.jpg" width="260" align="right" alt="Haro opened, showing the inner compartment">
+Then try “hello Haro… what time is it?” and watch `esphome logs firmware/haro.yaml`. You should see it detect the wake word and what the speech to text heard.
 
-1. Open Haro and take out the Bandai LED unit: a battery box on a 4-wire harness. Keep it, so you can go back to stock.
-2. Drill a **~3 mm hole at the bottom center of the lower shell**. The base's dish hides it. Start at 1 mm and step up by hand, and check inside first that nothing sits behind that spot.
-3. Thread the two LEDs up through the hole into the eye sockets. If they're already soldered, unsolder the LED-to-resistor joint, thread, and resolder.
-4. Glue the LEDs pointing straight at the lenses with **hot glue or clear epoxy. Never superglue:** its fumes fog clear plastic white.
+The eyes are steady when idle, slow pulse when listening, quick shimmer when thinking, flicker when talking, blinking for errors and dim when muted.
 
-## 6. Print the base
+## 5. Haro himself
 
-<img src="../media/base-render.png" width="320" align="right" alt="Render of the base: cone shell on a straight tray band">
+<img src="../media/04-haro-opened.jpg" width="260" align="right" alt="Haro opened up">
 
-Files are in `enclosure/stl/`. Regenerate them from `enclosure/base.scad` with OpenSCAD if you change anything.
+Open Haro and take out the Bandai LED unit (a battery box behind the front hatch with a thin harness). I kept mine in case I want to go back to stock.
+
+Drill a hole about 3mm across in the center of the bottom of the lower shell. The dish on the base hides it. Start small (1mm) and work up by hand, and look inside first to make sure nothing’s right behind that spot.
+
+Thread the LEDs up through the hole into the eye sockets. If you already soldered them, undo the joint between the LED wire and the resistor, thread them and solder it again. Glue them pointing at the lenses with hot glue or clear epoxy. Don’t use superglue anywhere near the lenses because the fumes fog clear plastic.
+
+## 6. Printing the base
+
+<img src="../media/base-render.png" width="320" align="right" alt="Render of the base">
+
+The STLs are in `enclosure/stl/`. If you change anything, regenerate them from `enclosure/base.scad`.
 
 | File | Orientation | Supports |
 |---|---|---|
-| `base_shell.stl`: cone with Haro's seat dish | wide foot down | tree supports (the ceiling spans the hollow inside) |
-| `base_tray.stl`: 15 mm deep bottom with speaker grille | floor down, tabs up | none |
+| `base_shell.stl` (the cone and Haro’s dish) | wide end down | tree supports |
+| `base_tray.stl` (15mm bottom with the speaker grille) | flat side down, tabs up | none |
 
-PLA, 0.2 mm layers, 3 walls, about 15% infill. `base_bottom.stl` is the original flat plate. It's only 2.5 mm deep, too shallow once real wiring is inside, so use the tray. `base_plunger.stl` is only needed if your button's actuator is too short to reach through the wall.
+I used PLA at 0.2mm with 3 walls and 15% infill. `base_bottom.stl` is the first flat bottom I printed. It’s too shallow once everything is wired, so use the tray. `base_plunger.stl` is only for a button too short to reach through the wall.
 
-## 7. Assemble
+## 7. Putting it together
 
-1. **Cut the mounting ears off the speaker box** with flush cutters. The box itself is 31 × 28 mm, but the ears make it too long to lie flat. Don't cut into the sealed box.
-2. Speaker face-down on the tray's grille, toward the front. XIAO at the back, with USB-C in the rear opening. Amp on the right. Mic taped to the ceiling with its sound hole over the small top hole.
-3. Fold the wires flat rather than leaving loops.
-4. Use hot glue as strain relief where wires leave the boards, **speaker wires first** (the stranded wire breaks). Keep glue off the mic hole, the antenna connector and the USB-C port.
-5. The tray clips in. A few dots of hot glue make it permanent but still prise-able.
-6. Put 3–4 stick-on rubber bumpers under the tray, so the downward-firing speaker isn't pressed against the desk.
-7. Set Haro in the dish.
+Cut the mounting ears off the speaker with flush cutters. The box itself fits, but not with the ears on. Don’t cut into the box itself, it’s sealed.
 
-## Troubleshooting
+The speaker goes face down on the tray’s grille toward the front. The XIAO goes at the back with the USB-C in the opening, the amp on the right and the mic taped to the ceiling with its sound hole over the little hole on top. Fold the wires flat instead of leaving loops.
 
-| Symptom | Cause / fix |
+Hot glue where the wires leave the boards helps a lot, especially the speaker wires (mine broke once). Keep glue off the mic hole, the antenna connector and the USB-C port. The tray clips in, and a few dots of hot glue will hold it for good while still letting you pry it open.
+
+Put some stick-on rubber bumpers under the tray so the speaker isn’t firing straight into the desk, then set Haro in the dish.
+
+## If something’s wrong
+
+| What happens | Why |
 |---|---|
-| Ignores the wake word, eyes dim | It's **muted.** Turn off `switch.haro_mute`. |
-| "No networks found" in the logs | Antenna not clicked on |
-| Board keeps the old Wi-Fi after you edited secrets | You ran `upload` without `compile` |
-| Mic level `-inf` | No power, no clock, or a short: see step 4.2 |
-| Responds once, then never again | Old firmware bug: wake word didn't restart after a conversation. Fixed in `haro.yaml` (`on_end` restarts it). |
-| Replies in the wrong voice | The device's **Assistant** setting isn't the Haro pipeline, or the pipeline's TTS isn't Haro TTS |
-| Misses you / triggers by itself | Change `probability_cutoff` in `wakeword/hello_haro.json` (0.3 shipped): lower = more sensitive |
+| Ignores you and the eyes are dim | He’s muted. Turn off `switch.haro_mute`. |
+| “No networks found” in the logs | Antenna isn’t clipped on |
+| Still has old Wi-Fi settings | You ran `upload` without `compile` |
+| Mic level says `-inf` | No power, no clock or a short (see step 4) |
+| Answers once and never again | Old firmware bug, fixed in `haro.yaml` |
+| Wrong voice | The device isn’t set to the Haro assistant, or that assistant isn’t using Haro TTS |
+| Misses you or goes off by himself | Change `probability_cutoff` in `wakeword/hello_haro.json` (it ships at 0.3). Lower is more sensitive. |
