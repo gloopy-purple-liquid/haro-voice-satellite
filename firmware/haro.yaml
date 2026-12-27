@@ -1,0 +1,352 @@
+# Haro: Home Assistant voice satellite
+# Seeed XIAO ESP32-S3 (8 MB PSRAM) + INMP441 mic + MAX98357A amp + 2 red eye LEDs + 1 button.
+# Structural reference: esphome/home-assistant-voice-pe (home-assistant-voice.yaml),
+# trimmed to stock ESPHome components. Wiring: WIRING.md.
+
+substitutions:
+  name: haro
+  friendly_name: Haro
+  # Wake word model. Placeholder until Task 4 ships the "hello HAH-ro" model:
+  # then set this to ../wakeword/hello_haro.json
+  wake_word_model: ../wakeword/hello_haro.json
+  # Eyes: 2 plain red 0603 LEDs behind the kit's red lenses, PWM-dimmed.
+  # Every state is told apart by brightness or pattern, not color.
+  idle_brightness: "0.6"    # steady
+  mute_brightness: "0.12"   # steady, dim = "on but not listening"
+  # voice_assistant phases (drive the eyes)
+  phase_not_ready: "0"
+  phase_idle: "1"
+  phase_listening: "2"
+  phase_thinking: "3"
+  phase_replying: "4"
+  phase_error: "5"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: 2026.10.0
+  on_boot:
+    priority: 375
+    then:
+      - script.execute: control_leds
+
+esp32:
+  board: seeed_xiao_esp32s3
+  flash_size: 8MB
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_ESP32S3_DATA_CACHE_64KB: "y"
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    encryption: {}          # reuses the api encryption key
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    password: !secret fallback_ap_password
+  on_disconnect:
+    - lambda: id(voice_assistant_phase) = ${phase_not_ready};
+    - script.execute: control_leds
+
+captive_portal:
+
+globals:
+  - id: voice_assistant_phase
+    type: int
+    restore_value: false
+    initial_value: ${phase_not_ready}
+
+# ---------------------------------------------------------------- audio
+
+i2s_audio:
+  - id: i2s_mic_bus
+    i2s_bclk_pin: GPIO7    # D8  -> INMP441 SCK
+    i2s_lrclk_pin: GPIO8   # D9  -> INMP441 WS
+  - id: i2s_amp_bus
+    i2s_bclk_pin: GPIO2    # D1  -> MAX98357A BCLK
+    i2s_lrclk_pin:
+      number: GPIO3        # D2  -> MAX98357A LRC (strapping pin: JTAG select, only read at boot; output use is safe)
+      ignore_strapping_warning: true
+
+microphone:
+  - platform: i2s_audio
+    id: haro_mic
+    i2s_audio_id: i2s_mic_bus
+    i2s_din_pin: GPIO9     # D10 <- INMP441 SD
+    adc_type: external
+    pdm: false
+    sample_rate: 16000
+    bits_per_sample: 32bit
+    channel: left          # INMP441 L/R tied to GND
+
+# Mic diagnostic (added 2026-12-25 bring-up): loudness the mic hears, in dBFS.
+sensor:
+  - platform: sound_level
+    microphone: haro_mic
+    passive: false         # turns the mic on itself
+    measurement_duration: 1000ms
+    peak:
+      name: "Mic peak"
+    rms:
+      name: "Mic level"
+
+speaker:
+  - platform: i2s_audio
+    id: haro_speaker
+    i2s_audio_id: i2s_amp_bus
+    i2s_dout_pin: GPIO4    # D3  -> MAX98357A DIN
+    dac_type: external
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    channel: mono
+    buffer_duration: 100ms
+
+media_player:
+  - platform: speaker
+    id: haro_media_player
+    name: None             # -> media_player.haro
+    announcement_pipeline:
+      speaker: haro_speaker
+      format: FLAC
+      num_channels: 1
+      sample_rate: 16000
+    on_announcement:
+      - switch.turn_on: amp_enable
+    on_play:
+      - switch.turn_on: amp_enable
+    on_idle:
+      - delay: 1s
+      - if:
+          condition:
+            media_player.is_idle: haro_media_player
+          then:
+            - switch.turn_off: amp_enable
+
+# ---------------------------------------------------------------- wake word + assist
+
+micro_wake_word:
+  id: mww
+  microphone: haro_mic
+  models:
+    - model: ${wake_word_model}
+      id: wake_word
+  vad:
+  on_wake_word_detected:
+    - if:
+        condition:
+          switch.is_off: mute_switch
+        then:
+          - voice_assistant.start:
+              wake_word: !lambda return wake_word;
+
+voice_assistant:
+  id: va
+  microphone: haro_mic
+  media_player: haro_media_player
+  micro_wake_word: mww
+  use_wake_word: false
+  noise_suppression_level: 2
+  auto_gain: 31dBFS
+  volume_multiplier: 2.0
+  on_client_connected:
+    - lambda: id(voice_assistant_phase) = ${phase_idle};
+    - if:
+        condition:
+          switch.is_off: mute_switch
+        then:
+          - micro_wake_word.start:
+    - script.execute: control_leds
+  on_client_disconnected:
+    - voice_assistant.stop:
+    - micro_wake_word.stop:
+    - lambda: id(voice_assistant_phase) = ${phase_not_ready};
+    - script.execute: control_leds
+  on_listening:
+    - lambda: id(voice_assistant_phase) = ${phase_listening};
+    - script.execute: control_leds
+  on_stt_vad_end:
+    - lambda: id(voice_assistant_phase) = ${phase_thinking};
+    - script.execute: control_leds
+  on_tts_start:
+    - switch.turn_on: amp_enable
+    - lambda: id(voice_assistant_phase) = ${phase_replying};
+    - script.execute: control_leds
+  on_error:
+    - if:
+        condition:
+          lambda: return code != "duplicate_wake_up_detected" && code != "stt-no-text-recognized";
+        then:
+          - lambda: id(voice_assistant_phase) = ${phase_error};
+          - script.execute: control_leds
+  on_end:
+    - wait_until:
+        not:
+          voice_assistant.is_running:
+    - wait_until:
+        not:
+          media_player.is_announcing: haro_media_player
+    - if:
+        condition:
+          lambda: return id(voice_assistant_phase) == ${phase_error};
+        then:
+          - delay: 2s
+    - if:
+        condition:
+          lambda: return id(voice_assistant_phase) != ${phase_not_ready};
+        then:
+          - lambda: id(voice_assistant_phase) = ${phase_idle};
+    # go back to listening for the wake word (it stops itself on detection)
+    - if:
+        condition:
+          and:
+            - switch.is_off: mute_switch
+            - api.connected:
+        then:
+          - micro_wake_word.start:
+    - script.execute: control_leds
+
+# ---------------------------------------------------------------- eyes
+
+output:
+  - platform: ledc
+    id: eyes_pwm
+    pin: GPIO1             # D0 -> both eye LEDs in parallel, each via its own resistor
+    frequency: 4000Hz
+
+light:
+  - platform: monochromatic
+    id: eyes
+    name: Eyes             # -> light.haro_eyes
+    output: eyes_pwm
+    gamma_correct: 2.2
+    default_transition_length: 0s
+    restore_mode: ALWAYS_OFF
+    effects:
+      - pulse:
+          name: Listening
+          transition_length: 600ms
+          update_interval: 600ms
+          min_brightness: 25%
+          max_brightness: 100%
+      - pulse:
+          name: Thinking     # quick shimmer: single-channel eyes can't "spin"
+          transition_length: 120ms
+          update_interval: 120ms
+          min_brightness: 35%
+          max_brightness: 90%
+      - flicker:
+          name: Speaking
+          alpha: 90%
+          intensity: 25%
+      - strobe:
+          name: Error
+          colors:
+            - state: true
+              brightness: 100%
+              duration: 500ms
+            - state: false
+              duration: 500ms
+
+script:
+  - id: control_leds
+    mode: restart
+    then:
+      - if:
+          condition:
+            switch.is_on: mute_switch
+          then:
+            - light.turn_on:
+                id: eyes
+                effect: None
+                brightness: ${mute_brightness}
+          else:
+            - lambda: |-
+                auto call = id(eyes).turn_on();
+                int p = id(voice_assistant_phase);
+                if (p == ${phase_not_ready} || p == ${phase_error}) {
+                  call.set_effect("Error");
+                  call.set_brightness(1.0);
+                } else {
+                  if (p == ${phase_listening}) {
+                    call.set_effect("Listening");
+                    call.set_brightness(0.8);
+                  } else if (p == ${phase_thinking}) {
+                    call.set_effect("Thinking");
+                    call.set_brightness(0.8);
+                  } else if (p == ${phase_replying}) {
+                    call.set_effect("Speaking");
+                    call.set_brightness(1.0);
+                  } else {
+                    call.set_effect("None");
+                    call.set_brightness(${idle_brightness});
+                  }
+                }
+                call.perform();
+
+# ---------------------------------------------------------------- controls
+
+switch:
+  - platform: template
+    id: mute_switch
+    name: Mute             # -> switch.haro_mute
+    icon: mdi:microphone-off
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - micro_wake_word.stop:
+      - voice_assistant.stop:
+      - script.execute: control_leds
+    on_turn_off:
+      - if:
+          condition:
+            api.connected:
+          then:
+            - micro_wake_word.start:
+      - script.execute: control_leds
+  - platform: gpio
+    id: amp_enable
+    pin: GPIO6             # D5 -> MAX98357A SD (low = shutdown, kills idle hiss)
+    restore_mode: ALWAYS_OFF
+    internal: true
+
+binary_sensor:
+  - platform: gpio
+    id: button
+    pin:
+      number: GPIO5        # D4, button to GND
+      inverted: true
+      mode:
+        input: true
+        pullup: true
+    internal: true
+    filters:
+      - delayed_on: 20ms
+    on_click:
+      - min_length: 20ms
+        max_length: 600ms
+        then:
+          - switch.toggle: mute_switch
+      - min_length: 1s
+        max_length: 5s
+        then:
+          - if:
+              condition:
+                voice_assistant.is_running:
+              then:
+                - voice_assistant.stop:
+              else:
+                - voice_assistant.start:

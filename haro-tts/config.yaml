@@ -1,0 +1,18 @@
+name: Haro TTS
+version: "0.1.0"
+slug: haro_tts
+description: Haro voice for Assist — Piper amy + robot filter, served over Wyoming
+url: https://github.com/rhasspy/piper
+arch:
+  - amd64
+init: false
+startup: services
+boot: auto
+ports:
+  10210/tcp: 10210
+ports_description:
+  10210/tcp: Wyoming TTS
+options:
+  interjection_p: 0.3
+schema:
+  interjection_p: float(0,1)

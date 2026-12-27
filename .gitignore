@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+haro-tts/voices/
+wakeword/eval/
+firmware/secrets.yaml
+firmware/.esphome/
+.DS_Store
+firmware/build/
+wakeword/work/
