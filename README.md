@@ -1,6 +1,6 @@
 # Haro voice satellite
 
-<img src="media/09-haro-finished-eyes-lit.jpg" width="320" align="right" alt="Haro on the printed base with his eyes lit">
+<img src="media/11-haro-on-desk.jpg" width="320" align="right" alt="Haro on the printed base with his eyes lit">
 
 My Figure-rise Mechanics Haro (the Lighting Model kit from Bandai) turned into a voice assistant for Home Assistant. Say “hello Haro” and his eyes pulse while he listens, then he answers in a squeaky robot voice & does whatever you asked (turning lights on and off, mostly).
 
