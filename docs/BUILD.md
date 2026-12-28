@@ -74,6 +74,8 @@ Drill a hole about 3mm across in the center of the bottom of the lower shell. Th
 
 Thread the LEDs up through the hole into the eye sockets. Glue them pointing at the lenses with hot glue or clear epoxy. Don’t use superglue anywhere near the lenses because the fumes fog clear plastic.
 
+<br clear="right">
+
 ## 6. Printing the base
 
 <img src="../media/base-render.png" width="320" align="right" alt="Render of the base">
@@ -86,6 +88,8 @@ The STLs are in `enclosure/stl/`. If you change anything, regenerate them from `
 | `base_tray.stl` (15mm bottom with the speaker grille) | flat side down, tabs up | none |
 
 I used PLA at 0.2mm with 3 walls and 15% infill. `base_bottom.stl` is the first flat bottom I printed. It’s too shallow once everything is wired, so use the tray. `base_plunger.stl` is only for a button too short to reach through the wall.
+
+<br clear="right">
 
 ## 7. Putting it together
 
