@@ -2,8 +2,6 @@
 
 This is the order that ended up working for me. It took about a weekend: an hour or so of soldering, a few hours of printing and some fiddling in Home Assistant. Parts are in [bom.md](bom.md) and the full pin table is in [WIRING.md](../firmware/WIRING.md).
 
-You’ll want a soldering iron, thin rosin core solder, flush cutters, wire strippers, a multimeter with a continuity beep (I needed it a lot), a 3D printer, a hot glue gun and a 3mm drill bit (a pin vise is best for the shell).
-
 ## 1. Home Assistant
 
 Install the ESPHome integration first. You don’t need the ESPHome add-on if you build the firmware on your own computer.
@@ -18,7 +16,7 @@ Last, make a new assistant called Haro. Use whatever conversation agent you like
 
 You can flash the bare XIAO and get it on Wi-Fi before any wiring, which is a good way to make sure the board and your setup work.
 
-Clip the little antenna onto the XIAO first. Without it, the board finds no networks at all (this took me a minute to figure out).
+Clip the little antenna onto the XIAO first. Without it, the board finds no networks at all.
 
 Copy `firmware/secrets.example.yaml` to `firmware/secrets.yaml` and fill in your Wi-Fi. It needs to be 2.4GHz, because the ESP32 can’t do 5GHz. Make an API key with `openssl rand -base64 32`. Then plug the XIAO in and run:
 
@@ -33,8 +31,6 @@ Home Assistant should find Haro on its own. Add it (it’ll ask for the API key 
 ## 3. Soldering
 
 I skipped header pins and wired the boards straight to each other. Headers add about 8mm under each board and there isn’t room in the base for that. Cut the wires about 10cm long so you can arrange the boards later (solid core wire is easiest). If you have spare mics, practice on one first. They come in 3 packs and some arrive dead anyway.
-
-For each joint: strip about 3mm and tin the end (coat it in solder), push it through the hole, then hold the iron on the pad and the wire together for a second and feed solder into the joint. You want a shiny little cone. A ball sitting on top is a cold joint, which looks connected but isn’t. I had one of those on the 3V3 pin and it cost me an evening.
 
 | From | To |
 |---|---|
@@ -54,9 +50,7 @@ For each joint: strip about 3mm and tin the end (coat it in solder), push it thr
 
 On the XIAO’s right side, starting from the USB end, the pins go VUSB, GND, 3V3, D10, D9, D8, D7. The first three are right next to each other, so check them for solder bridges before you plug anything in.
 
-The LED wires are enameled (coated in varnish) so strippers won’t work on them. Hold the end in a blob of solder on the iron for a few seconds and the coating burns off. Check which wire is + first, using the diode setting on the multimeter. The LED glows a little when the red probe is on +.
-
-Before you plug it in, use the meter’s beep mode to check that each wire connects end to end, and that nothing is connected to ground that shouldn’t be. My mic clock wire (D8) had a tiny short to ground (11 ohms) and the mic heard nothing until I found it.
+The LED wires are enameled so strippers won’t work on them but they have a bit of exposed wire at the end. You'll want as much length as possible for routing the LEDs into the Haro. Check which wire is + first, using the diode setting on the multimeter. The LED glows a little when the red probe is on +.
 
 ## 4. Testing over Wi-Fi
 
@@ -78,7 +72,7 @@ Open Haro and take out the Bandai LED unit (a battery box behind the front hatch
 
 Drill a hole about 3mm across in the center of the bottom of the lower shell. The dish on the base hides it. Start small (1mm) and work up by hand, and look inside first to make sure nothing’s right behind that spot.
 
-Thread the LEDs up through the hole into the eye sockets. If you already soldered them, undo the joint between the LED wire and the resistor, thread them and solder it again. Glue them pointing at the lenses with hot glue or clear epoxy. Don’t use superglue anywhere near the lenses because the fumes fog clear plastic.
+Thread the LEDs up through the hole into the eye sockets. Glue them pointing at the lenses with hot glue or clear epoxy. Don’t use superglue anywhere near the lenses because the fumes fog clear plastic.
 
 ## 6. Printing the base
 

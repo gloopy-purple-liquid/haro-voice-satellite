@@ -2,7 +2,7 @@
 
 <img src="media/11-haro-on-desk.jpg" width="320" align="right" alt="Haro on the printed base with his eyes lit">
 
-My Figure-rise Mechanics Haro (the Lighting Model kit from Bandai) turned into a voice assistant for Home Assistant. Say “hello Haro” and his eyes pulse while he listens, then he answers in a squeaky robot voice & does whatever you asked (turning lights on and off, mostly).
+I wanted a cool voice assistant for Home Assistant. I'd recently visited the Gundam Base and gotten a Haro. I thought it would be pretty cool to have it be interactive. Say “hello Haro” and his eyes pulse while he listens, then he answers in a Haro voice (could use some work) & does whatever you ask around Home Assistant controls.
 
 The wake word runs on the board itself, so nothing is sent anywhere until he hears his name. Speech recognition and his voice run on the Home Assistant server. All of the electronics are in a 3D printed base and Haro just sits in a dish on top, same as on the stock stand.
 
@@ -20,6 +20,4 @@ What’s in here:
 
 The hardware is a Seeed XIAO ESP32-S3, an INMP441 mic, a MAX98357A amp, a small 31 x 28mm box speaker and two pre-wired red LEDs behind the eye lenses, all powered over USB-C.
 
-He’s been working on my desk since late December 2026. I took the physical mute button out (it’s a switch in Home Assistant instead) and I still need to tune the wake word now that he’s in the final base. Using Claude as his brain with a proper Haro personality is the next big thing.
-
-This is a fan project. Haro & Gundam belong to Sotsu, Sunrise and Bandai, and you’ll need your own kit. The code is MIT licensed. The Piper voice gets downloaded separately and has its own license.
+I hope you enjoy and if you feel inspired, please share & feel free to help improve!
